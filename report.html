@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="./favicon.svg">
+<title>FIN 556 · Group 4 final report</title>
+<meta name="description" content="The final report of a university market-microstructure project, as an interactive web page. It explains how raw futures-exchange packets were decoded into order books, and shows interactive charts of which contract size leads price discovery, a tick-size simulation, paired comparisons and daily series, plus how order-book depth changes between the Asian, European and New York sessions. Styled like a control-room board: steel panels, black type, red highlights.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16191c);--ink:light-dark(#0b0c0d,#eef1f3);--panel:light-dark(#d5dbe0,#242a2f);--soft:light-dark(#eef1f3,#1d2226);--mute:light-dark(#475057,#a9b2b9);--line:light-dark(#b8c1c8,#363d43);--grid:light-dark(#dfe4e8,#2b3136);--red:light-dark(#e8251a,#ff5a4e);--onred:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;font-weight:700;line-height:1.08;margin:0}
+h1{font-size:clamp(30px,3.8vw,46px);max-width:20ch}
+h2{font-size:clamp(26px,3.2vw,38px);margin-bottom:10px;max-width:26ch}
+h3{font-size:19px;line-height:1.25;margin:0 0 8px}
+p{margin:0 0 12px;max-width:70ch}
+a{color:inherit;text-decoration-color:var(--red);text-underline-offset:3px}
+code{font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+ul{margin:0 0 12px;padding-left:22px;max-width:70ch}
+li{margin:5px 0}
+.band{padding-block:clamp(32px,5vw,72px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.lede{font-size:18px;color:var(--mute);max-width:64ch}
+.small{font-size:14px;color:var(--mute)}
+section+section{border-top:1px solid var(--line)}
+
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:14px;background:#0b0c0d;color:#fff}
+.top b{font:700 17px "Inter Tight",Inter,sans-serif}
+.top span{color:#b9c2c9;font-size:14px}
+
+.hero{background:var(--panel)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3.5vw,48px);align-items:start}
+.who{font-size:15px;color:var(--mute);margin:14px 0 18px}
+.cta{margin:18px 0 4px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.cta a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:6px;background:var(--ink);color:var(--bg);font:600 15px Inter,sans-serif;text-decoration:none}
+.cta a:hover,.cta a:focus-visible{background:var(--red);color:var(--onred)}
+.cta span{font-size:14px;color:var(--mute);max-width:40ch}
+.top a{color:#fff;font-size:14px;text-decoration-color:var(--red)}
+.sub{font-size:18px;max-width:46ch}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;margin-top:22px}
+.figs div{border-top:2px solid var(--ink);padding-top:8px}
+.figs b{display:block;font:700 clamp(26px,3vw,34px)/1.05 "Inter Tight",Inter,sans-serif}
+.figs span{font-size:14px;color:var(--mute)}
+.chartcard{background:var(--bg);border-radius:8px;padding:16px 16px 10px}
+.chartcard h3{font-size:17px}
+
+.ctrls{display:flex;flex-wrap:wrap;gap:8px 14px;margin:6px 0 10px}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{all:unset;cursor:pointer;min-height:40px;padding:0 12px;display:grid;place-items:center;font:500 14px Inter,sans-serif;color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible{outline:3px solid var(--red);outline-offset:-3px}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--mute);margin-bottom:4px}
+.key i{display:inline-block;width:11px;height:11px;margin-right:6px;vertical-align:-1px}
+.key .dot{border-radius:50%;background:var(--ink)}
+.key .tri{width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:12px solid var(--red)}
+.key .ln{height:3px;width:18px;vertical-align:3px}
+svg{display:block;width:100%;overflow:visible}
+svg text{font:12px Inter,sans-serif;fill:var(--mute)}
+svg .lab{fill:var(--ink);font-weight:600}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.45;padding:8px 10px;border-radius:6px;max-width:240px;opacity:0;transition:opacity .12s}
+.plot{position:relative}
+.hit{fill:transparent;cursor:pointer}
+.hit:focus{outline:none}
+.hit:focus-visible{stroke:var(--red);stroke-width:2}
+
+.plain{background:#0b0c0d;color:#fff}
+.plain .cols3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:clamp(18px,3vw,40px)}
+.plain h3{font-size:22px}
+.plain p{color:#d5dbe0}
+
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:2px;background:var(--line);border-radius:8px;overflow:hidden;margin:18px 0 22px}
+.steps div{background:var(--soft);padding:16px}
+.steps b{display:block;font:700 17px "Inter Tight",Inter,sans-serif;margin-bottom:6px}
+.steps p{font-size:15px;margin:0}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:clamp(20px,3vw,44px);align-items:start}
+
+.rank{display:grid;gap:4px;margin:8px 0}
+.rank .r{display:grid;grid-template-columns:9.5em minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-size:14px}
+.rank .bar{height:16px;background:var(--soft);border-radius:3px;position:relative}
+.rank .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--ink)}
+.rank .bar i.c{background:var(--red)}
+.rank .bar u{position:absolute;top:-3px;bottom:-3px;border-left:1.5px dashed var(--mute)}
+.rank .v{text-align:right;font-variant-numeric:tabular-nums}
+
+.hb{display:grid;gap:12px;margin:10px 0}
+.hb .r{display:grid;grid-template-columns:minmax(0,1fr) 4em;gap:4px 10px;align-items:center}
+.hb .nm{grid-column:1/3;font-size:14px}
+.hb .tr{position:relative;height:18px;background:var(--soft);border-radius:3px}
+.hb .tr i{position:absolute;top:0;bottom:0;background:var(--ink);border-radius:3px}
+.hb .tr i.neg{background:var(--red)}
+.hb .tr em{position:absolute;top:50%;height:2px;background:var(--mute);transform:translateY(-50%)}
+.hb .tr s{position:absolute;top:-4px;bottom:-4px;border-left:1.5px solid var(--mute)}
+.hb .v{font-variant-numeric:tabular-nums;text-align:right;font-size:14px}
+
+.sim{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;align-items:end;height:200px;margin:12px 0 6px;position:relative;border-bottom:1px solid var(--line)}
+.sim div{display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center}
+.sim i{display:block;background:var(--ink);border-radius:3px 3px 0 0}
+.sim div:first-child i{background:var(--mute)}
+.sim b{font:700 16px "Inter Tight",Inter,sans-serif;margin-bottom:4px}
+.sim .half{position:absolute;left:0;right:0;border-top:1.5px dashed var(--red)}
+.sim .half span{position:absolute;right:0;top:-22px;font-size:13px;color:var(--red);background:var(--bg);padding-left:6px}
+.simx{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;text-align:center;font-size:14px;color:var(--mute)}
+
+.pending{border:2px dashed var(--line);border-radius:8px;padding:22px;display:grid;place-items:center;text-align:center;min-height:180px;color:var(--mute)}
+.pending b{color:var(--ink);display:block;margin-bottom:6px}
+
+.team{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+.team div{background:var(--soft);border-radius:8px;padding:18px}
+.team h3{margin-bottom:2px}
+.team .role{font-size:14px;color:var(--mute);margin-bottom:10px}
+.team .tbd{font-size:14px;color:var(--mute);border-top:1px dashed var(--line);padding-top:8px;margin:10px 0 0}
+
+footer{background:var(--panel);font-size:14px;color:var(--mute)}
+@media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.rank .r{grid-template-columns:7.5em minmax(0,1fr) 3em}.sim{height:160px}}
+@media(prefers-reduced-motion:reduce){.tip{transition:none}}
+</style>
+</head>
+<body>
+
+<header class="top band">
+  <b>FIN 556 · Group 4</b>
+  <span>University of Illinois Urbana-Champaign · Fall 2026 · <a href="./index.html" >Interactive portal ↗</a></span>
+</header>
+
+<section class="hero band">
+  <div class="wrap">
+    <div>
+      <h1>Small futures contracts lead price discovery when traders actually use them</h1>
+      <p class="who">Mohak Doshi · Jiafeng Li · Zi Wang · Yicheng Yang<br>Algorithmic Market Microstructure, Prof. David Lariviere</p>
+      <p class="sub">We decoded three months of raw CME exchange packets, rebuilt the order books ourselves, and used them to ask two questions: how liquidity moves around the clock, and which contract size sets the price.</p>
+      <p class="cta"><a href="./index.html" >Open the interactive research portal ↗</a><span>All five modules: price discovery across contract sizes, China–CME futures and options, and 24-hour liquidity clocks.</span></p>
+      <div class="figs">
+        <div><b>Feb–Apr 2025</b><span>raw CME Globex packets, every trading day</span></div>
+        <div><b>≈388 GB</b><span>of compressed packets per day</span></div>
+        <div><b>21</b><span>contract-size pairs on 13 underlyings</span></div>
+        <div><b>0 of 12,139</b><span>files failed in the full E-mini run</span></div>
+      </div>
+    </div>
+    <div class="chartcard">
+      <h3>Who leads: the small contract's share of price discovery</h3>
+      <div class="ctrls">
+        <div class="seg" role="group" aria-label="Price measure"><button id="m-mid" type="button" data-m="mid" aria-pressed="true">Midquote</button><button id="m-mic" type="button" data-m="mic" aria-pressed="false">Microprice</button></div>
+        <div class="seg" role="group" aria-label="Trading hours"><button id="h-all" type="button" data-h="all" aria-pressed="true">Whole day</button><button id="h-rth" type="button" data-h="rth" aria-pressed="false">US hours</button><button id="h-eth" type="button" data-h="eth" aria-pressed="false">Overnight</button></div>
+      </div>
+      <div class="key"><span><i class="dot"></i>Small contract has the same tick</span><span><i class="tri"></i>Small contract has a coarser tick</span></div>
+      <div class="plot" id="sc-wrap"><svg id="sc" role="img" aria-label="Scatter of information share against trading share for 21 contract pairs"></svg><div class="tip" id="sc-tip"></div></div>
+      <p class="small">One point per pair: a large contract and its smaller sibling on the same underlying. Right means the small one takes more of the trading; up means it moves the price first more often. 0.5 is an even split. Hover or tap a point.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band plain">
+  <div class="wrap">
+    <h2>The project in plain English</h2>
+    <div class="cols3">
+      <div><h3>We rebuilt the market ourselves</h3><p>An exchange broadcasts every change to its order book as a stream of network packets. We decoded CME's own feed for three months and replayed it into full order books, checking our books against the exchange's own checks.</p></div>
+      <div><h3>Liquidity runs on a clock</h3><p>Futures trade almost around the clock. We measure how trading costs and depth change as activity passes from Asia to Europe to the US, labelling each session in its own local time across the daylight-saving switches.</p></div>
+      <div><h3>The busier contract leads</h3><p>CME sells the same exposure in big and small sizes, such as the E-mini and Micro Nasdaq-100. The small contract leads price moves when traders use it. A coarse price grid can make a contract look slower than it really is.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="pipeline">
+  <div class="wrap">
+    <h2>From raw packets to order books, checked at every step</h2>
+    <p class="lede">The professor's data are CME Globex MDP 3.0 captures: Feed A, a 10-minute file every 10 minutes, 144 files a day. One 10-minute file holds 55 channels and about 50 million packets.</p>
+    <div class="steps">
+      <div><b>Decode</b><p>Binary SBE messages, with layouts generated from CME's official schema rather than typed by hand. Two independent decoders: a numba decoder in Python (1.4–5.2 million packets a second) and one in C.</p></div>
+      <div><b>Rebuild the book</b><p>Apply every update by the exchange's rules: level shifts, deletes, resets and snapshot recovery. Track packet gaps and report coverage instead of assuming the book is whole.</p></div>
+      <div><b>Measure</b><p>Five-minute spread, depth, imbalance and volatility by session (Part I). Midquotes and size-weighted microprices on a 1 ms grid for each contract pair (Part II).</p></div>
+      <div><b>Model</b><p>Vector error-correction models with Hasbrouck information shares, component shares and ILS; date-clustered and Driscoll–Kraay errors; block bootstrap; leave-one-out.</p></div>
+    </div>
+    <p>After the first messages of each day, the rebuilt E-mini book agreed with every price-level check the feed provides, with coverage of 1.000 in every session on the four days checked. The full February–April E-mini extraction processed 12,139 files with none failing. The main pipeline's working branch runs 46 automated tests that need no market data; the ladder study and the portal carry their own tests.</p>
+  </div>
+</section>
+
+<section class="band" id="clocks">
+  <div class="wrap two">
+    <div>
+      <h2>Part I. Liquidity clocks</h2>
+      <p>Futures trade nearly 23 hours a day, but not evenly. We ask how the bid-ask spread, depth at the best prices, order-book imbalance and realised volatility change as trading moves from the Asian to the European to the US session.</p>
+      <p>Sessions are labelled in Tokyo, London and New York local cash-market time. That matters here: the sample spans the US switch to daylight saving on 9 March 2025 and the European switch on 30 March, so for three weeks the usual overlap between London and New York moves by an hour.</p>
+      <p>Results from Jeff Li's five-minute order-book buckets. In the E-mini, depth follows the New York clock: the five best bid levels hold 103 contracts on average in Asian hours, 124 in European hours and 219 in New York hours, 2.1 times the Asian level. The spread barely moves (0.54 bp in Asia, 0.48 bp in New York), while five-minute volatility rises from 4.5 bp to 16.5 bp.</p><p>Bitcoin futures show no such clock. Depth stays between 12 and 13 contracts in every session, the spread is about ten times the E-mini's (5.2–5.8 bp), and five-minute volatility is high around the clock (16–22 bp).</p>
+      <p class="small">A first look from Part II: in the equity-index pairs, the micro contract's share of price discovery is higher in US cash hours than overnight (microprice: Dow 0.577 vs 0.298, Russell 0.430 vs 0.353, Nasdaq 0.636 vs 0.570). Try the hour buttons on the chart above.</p>
+    </div>
+    <figure class="clockfig" style="margin:0"><h3>Depth at the five best bids, by session</h3><p class="small" style="margin:14px 0 2px"><b>E-mini S&amp;P 500, front month</b> · contracts, mean of five-minute buckets</p><div class="rank"><div class="r"><span>Asia</span><span class="bar"><i style="width:46.9%"></i></span><span class="v">103</span></div><div class="r"><span>Europe</span><span class="bar"><i style="width:56.7%"></i></span><span class="v">124</span></div><div class="r"><span>New York</span><span class="bar"><i style="width:100.0%"></i></span><span class="v">219</span></div></div><p class="small" style="margin:14px 0 2px"><b>Bitcoin futures, February 2025 contract</b> · contracts, mean of five-minute buckets</p><div class="rank"><div class="r"><span>Asia</span><span class="bar"><i style="width:100.0%"></i></span><span class="v">13</span></div><div class="r"><span>Europe</span><span class="bar"><i style="width:97.1%"></i></span><span class="v">13</span></div><div class="r"><span>New York</span><span class="bar"><i style="width:91.6%"></i></span><span class="v">12</span></div></div><figcaption class="small" style="margin-top:10px">Bars are scaled within each contract. Asia: Tokyo 09:00–15:00. Europe: London from 08:00 until New York opens. New York: 09:30–16:00 ET. Only five-minute buckets where the rebuilt book was trusted at least half the time count: E-mini 60 of 72 days (2025-02-03 to 2025-04-30), Bitcoin 20 of 23 days (2025-02-03 to 2025-02-28). The Bitcoin contract (SecurityID 42078358) was picked as the most traded Bitcoin contract of February 2025. Its volume falls from 10,099 contracts on February 26 to 1,132 on February 28, the February expiry day, but its name has not yet been checked against CME's contract list.</figcaption></figure>
+  </div>
+</section>
+
+<section class="band" id="ladders" style="background:var(--soft)">
+  <div class="wrap">
+    <h2>Part II. Who discovers prices on a contract-size ladder?</h2>
+    <p class="lede">CME lists the same futures in several sizes: the E-mini and Micro Nasdaq-100, four gold contracts from 100 ounces down to one, the standard and Micro Bitcoin. For 21 such pairs on 13 underlyings over 60 trading days, we estimate how much of each price move starts in the small contract.</p>
+    <div class="two">
+      <div>
+        <h3>Leadership follows activity</h3>
+        <p>A tenfold rise in the small contract's share of notional volume raises its information share by 0.09 with midquotes and 0.15 with microprices. The Micro Nasdaq-100 trades 3.0 times as many contracts as the E-mini; its information share is 0.512 (midquote) and 0.607 (microprice). Micro Bitcoin has the highest share in the sample, 0.639.</p>
+        <h3 style="margin-top:20px">All 21 pairs, ranked</h3>
+        <p class="small">Follows the buttons on the chart at the top. Red bars: the small contract has a coarser tick. Dashed line: an even split.</p>
+        <div class="rank" id="rank"></div>
+      </div>
+      <div>
+        <h3>A coarse tick hides information</h3>
+        <p>Small contracts with a coarser price grid than their large sibling look uninformative with midquotes: their information share runs from 0.059 to 0.236. Much of that is a measurement artefact. In a calibrated simulation where both contracts are equally informed, the coarse-tick contract still gets far less than half, because its midquote rarely moves.</p>
+        <div class="sim" id="sim" role="img" aria-label="Simulated midquote information share of an equally informed small contract by tick ratio: 0.49 at 1, 0.20 at 2, 0.19 at 2.5, 0.09 at 4, 0.07 at 5"></div>
+        <div class="simx"><span>same tick</span><span>2×</span><span>2.5×</span><span>4×</span><span>5×</span></div>
+        <p class="small" style="margin-top:8px">Simulated midquote information share of a small contract that is exactly as informed as the large one, by how much coarser its tick is. The truth is 0.50 in every case.</p>
+        <p>With a size-weighted microprice, which moves with the queues inside the spread, the tick coefficient halves, from −0.106 to −0.053 (date-clustered t of 13.3).</p>
+      </div>
+    </div>
+
+    <div class="two" style="margin-top:28px">
+      <div>
+        <h3>Fine tick minus coarse tick, same underlying</h3>
+        <div class="ctrls"><div class="seg" role="group" aria-label="Price measure for the paired chart"><button id="p-mid" type="button" data-p="mid" aria-pressed="false">Midquote</button><button id="p-mic" type="button" data-p="mic" aria-pressed="true">Microprice</button></div></div>
+        <div class="hb" id="pairs"></div>
+        <p class="small">Mean daily difference in information share, with 95% block-bootstrap intervals. With microprices the fine-tick micro contract still leads in gold, silver and copper, where it is also far more actively traded. The gap is small in crude oil and reverses in natural gas, the one underlying where the two small contracts are about equally active.</p>
+        <p>Pooled with a spread control, the remaining microprice tick effect is −0.011 (Driscoll–Kraay t −0.9); without natural gas it is −0.090 (t −7.3). These ladders cannot cleanly separate the tick effect from activity.</p>
+      </div>
+      <div>
+        <h3>It can depend on the contract month</h3>
+        <div class="ctrls"><div class="seg" role="group" aria-label="Price measure for the daily chart"><button id="s-mid" type="button" data-s="mid" aria-pressed="true">Midquote</button><button id="s-mic" type="button" data-s="mic" aria-pressed="false">Microprice</button></div></div>
+        <div class="key"><span><i class="ln" style="background:var(--ink)"></i>Micro Nasdaq-100</span><span><i class="ln" style="background:var(--red)"></i>Micro Bitcoin</span></div>
+        <div class="plot" id="ts-wrap"><svg id="ts" role="img" aria-label="Daily information share of Micro Nasdaq-100 and Micro Bitcoin, February to April 2025"></svg><div class="tip" id="ts-tip"></div></div>
+        <p class="small">Daily information share of the small contract. The Bitcoin share moves from 0.337 before the February contract expires to 0.779 after it, when the sample switches from the second month to the front month.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="portal">
+  <div class="wrap two">
+    <div>
+      <h2>Part III. A China–CME commodity research portal</h2>
+      <p>A local web portal compares six commodities traded both in China and at CME — gold, silver, copper, crude oil, soybeans and soymeal — from February to April 2025. It covers futures prices across the two markets, options and implied volatility, and the CME contract-size ladder.</p>
+      <p>CME data come only from the course packet captures, through extraction code that ran on the course machine. China data come from Tushare, with ECB currency fixes. The portal ships with a replication guide and its own tests.</p>
+    </div>
+    <div>
+      <h3>Why it matters</h3>
+      <ul>
+        <li>The same commodity trades in Shanghai, Dalian and Chicago in different units, currencies and tax treatments; the portal lines them up.</li>
+        <li>It shows the cross-market view an analyst would want next to the microstructure results in Parts I and II.</li>
+        <li>Raw market data stay on the course machine; the portal works from small extracted aggregates.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="limits" style="background:var(--soft)">
+  <div class="wrap two">
+    <div>
+      <h2>What we can't claim yet</h2>
+      <ul>
+        <li>60 trading days. Bitcoin shows the answer can depend on the contract month.</li>
+        <li>Feed A only, without the B feed to fill gaps, so packet loss is possible; the pipeline reports coverage rather than hiding it.</li>
+        <li>Information shares are only partly identified when both contracts update almost at once, as in the S&amp;P 500 pair (E-mini vs Micro midquote share 0.432).</li>
+        <li>The microprice has its own noise, so the simulation brackets the tick bias rather than removing it.</li>
+        <li>The tick effect is identified within only five underlyings, and there are no trader identities.</li>
+        <li>The liquidity clocks cover the E-mini S&amp;P 500 and one Bitcoin contract, and we have not yet tested whether the spread widens before or after volatility rises.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Where it goes next</h2>
+      <ul>
+        <li>Liquidity clocks for crude oil and Treasury futures, and the link to Part II: does the small contract's share move with the session clock?</li>
+        <li>Longer samples across several contract months.</li>
+        <li>Trader-type data, such as CFTC large-trader reports, to see who trades the micro contracts.</li>
+        <li>An activity-matched design for the tick effect.</li>
+        <li>Adding the market-by-order records, which are on every futures channel we checked, to the main pipeline.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="team">
+  <div class="wrap">
+    <h2>The team</h2>
+    <div class="team">
+      <div><h3>Mohak Tejas Doshi</h3><p class="role">Team lead</p><p>Analysis, the report and final decisions; the team's interface to the professor.</p></div>
+      <div><h3>Jiafeng (Jeff) Li</h3><p class="role">Data and pipeline</p><p>The numba MDP 3.0 decoder, order-book replay, five-minute metrics, batch extraction on the course machine, the repository and CI.</p></div>
+      <div><h3>Zi (Winston) Wang</h3><p class="role">Finance review and research portal</p><p>The China–CME commodity research portal and the finance review of figures and conclusions.</p></div>
+      <div><h3>Yicheng Yang</h3><p class="role">Price-discovery study and independent checks</p><p>The contract-size ladder study: a second decoder and book builder in C, the VECM estimator, the simulation and the paper.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="repro" style="background:var(--soft)">
+  <div class="wrap two">
+    <div>
+      <h3>Code and data</h3>
+      <p>All code is in the course repository. The price-discovery code is also public at <a href="https://github.com/YichengYang-Ethan/cme-ladder-price-discovery">github.com/YichengYang-Ethan/cme-ladder-price-discovery</a>. The CME packet captures are licensed for course use and are not redistributed; only aggregated statistics leave the course machine. Every number here is generated by a script from those statistics.</p>
+    </div>
+    <div>
+      <h3>Use of AI and thanks</h3>
+      <p>Parts of the code and text were written with AI coding assistants, including Claude and Codex, under the team's direction. The team is responsible for all content and errors. Thanks to Prof. David Lariviere. Market data courtesy of Databento; compute courtesy of AMD and Supermicro.</p>
+    </div>
+  </div>
+</section>
+
+<footer class="band"><div class="wrap">FIN 556 Group 4 · Final report · Last updated December 19, 2026</div></footer>
+
+<script>
+{
+  const D = {"ladders":[{"id":"NQ-MNQ","b":"NQ","s":"MNQ","cls":"Equity index","q":10.0,"k":1.0,"days":60,"vb":627126,"vs":1881884,"tick":"same","ns":0.230817,"mid":{"all":0.512,"rth":0.512,"eth":0.508},"mic":{"all":0.607,"rth":0.636,"eth":0.57}},{"id":"BTC-MBT","b":"BTC","s":"MBT","cls":"Crypto","q":50.0,"k":1.0,"days":60,"vb":6229,"vs":47331,"tick":"same","ns":0.131922,"mid":{"all":0.639,"rth":0.628,"eth":0.625},"mic":{"all":0.599,"rth":0.588,"eth":0.61}},{"id":"YM-MYM","b":"YM","s":"MYM","cls":"Equity index","q":10.0,"k":1.0,"days":60,"vb":128303,"vs":146558,"tick":"same","ns":0.102518,"mid":{"all":0.473,"rth":0.558,"eth":0.33},"mic":{"all":0.452,"rth":0.577,"eth":0.298}},{"id":"GC-MGC","b":"GC","s":"MGC","cls":"Metals","q":10.0,"k":1.0,"days":60,"vb":178762,"vs":178025,"tick":"same","ns":0.090568,"mid":{"all":0.386,"rth":0.382,"eth":0.39},"mic":{"all":0.498,"rth":0.518,"eth":0.49}},{"id":"ES-MES","b":"ES","s":"MES","cls":"Equity index","q":10.0,"k":1.0,"days":60,"vb":1632987,"vs":1452326,"tick":"same","ns":0.081673,"mid":{"all":0.432,"rth":0.442,"eth":0.414},"mic":{"all":0.485,"rth":0.495,"eth":0.474}},{"id":"SI-SIL","b":"SI","s":"SIL","cls":"Metals","q":5.0,"k":1.0,"days":60,"vb":51290,"vs":16852,"tick":"same","ns":0.061661,"mid":{"all":0.438,"rth":0.454,"eth":0.431},"mic":{"all":0.436,"rth":0.455,"eth":0.43}},{"id":"RTY-M2K","b":"RTY","s":"M2K","cls":"Equity index","q":10.0,"k":1.0,"days":60,"vb":197979,"vs":84226,"tick":"same","ns":0.040807,"mid":{"all":0.441,"rth":0.464,"eth":0.395},"mic":{"all":0.394,"rth":0.43,"eth":0.353}},{"id":"HG-MHG","b":"HG","s":"MHG","cls":"Metals","q":10.0,"k":1.0,"days":58,"vb":33014,"vs":11914,"tick":"same","ns":0.034831,"mid":{"all":0.296,"rth":0.344,"eth":0.282},"mic":{"all":0.36,"rth":0.423,"eth":0.345}},{"id":"CL-MCL","b":"CL","s":"MCL","cls":"Energy","q":10.0,"k":1.0,"days":60,"vb":146779,"vs":42160,"tick":"same","ns":0.027921,"mid":{"all":0.363,"rth":0.39,"eth":0.345},"mic":{"all":0.287,"rth":0.305,"eth":0.282}},{"id":"6E-M6E","b":"6E","s":"M6E","cls":"Currency","q":10.0,"k":2.0,"days":60,"vb":215307,"vs":38119,"tick":"coarse","ns":0.017396,"mid":{"all":0.171,"rth":0.166,"eth":0.174},"mic":{"all":0.284,"rth":0.281,"eth":0.289}},{"id":"ETH-MET","b":"ETH","s":"MET","cls":"Crypto","q":500.0,"k":1.0,"days":60,"vb":6192,"vs":41925,"tick":"same","ns":0.013361,"mid":{"all":0.294,"rth":0.266,"eth":0.313},"mic":{"all":0.182,"rth":0.203,"eth":0.18}},{"id":"6E-E7","b":"6E","s":"E7","cls":"Currency","q":2.0,"k":2.0,"days":60,"vb":215307,"vs":5702,"tick":"coarse","ns":0.013069,"mid":{"all":0.236,"rth":0.23,"eth":0.24},"mic":{"all":0.289,"rth":0.269,"eth":0.307}},{"id":"CL-QM","b":"CL","s":"QM","cls":"Energy","q":2.0,"k":2.5,"days":60,"vb":146779,"vs":3873,"tick":"coarse","ns":0.013022,"mid":{"all":0.201,"rth":0.208,"eth":0.196},"mic":{"all":0.222,"rth":0.235,"eth":0.214}},{"id":"NG-MNG","b":"NG","s":"MNG","cls":"Energy","q":10.0,"k":1.0,"days":60,"vb":100200,"vs":9528,"tick":"same","ns":0.009419,"mid":{"all":0.171,"rth":0.221,"eth":0.139},"mic":{"all":0.093,"rth":0.105,"eth":0.089}},{"id":"GC-QO","b":"GC","s":"QO","cls":"Metals","q":2.0,"k":2.5,"days":60,"vb":178762,"vs":3399,"tick":"coarse","ns":0.009418,"mid":{"all":0.119,"rth":0.141,"eth":0.111},"mic":{"all":0.134,"rth":0.17,"eth":0.12}},{"id":"NG-QG","b":"NG","s":"QG","cls":"Energy","q":4.0,"k":5.0,"days":60,"vb":100200,"vs":3485,"tick":"coarse","ns":0.00862,"mid":{"all":0.088,"rth":0.089,"eth":0.087},"mic":{"all":0.137,"rth":0.138,"eth":0.139}},{"id":"SI-QI","b":"SI","s":"QI","cls":"Metals","q":2.0,"k":2.5,"days":58,"vb":39874,"vs":361,"tick":"coarse","ns":0.004506,"mid":{"all":0.117,"rth":0.127,"eth":0.114},"mic":{"all":0.135,"rth":0.132,"eth":0.144}},{"id":"6J-J7","b":"6J","s":"J7","cls":"Currency","q":2.0,"k":2.0,"days":60,"vb":174575,"vs":1014,"tick":"coarse","ns":0.002896,"mid":{"all":0.147,"rth":0.175,"eth":0.135},"mic":{"all":0.103,"rth":0.116,"eth":0.108}},{"id":"HG-QC","b":"HG","s":"QC","cls":"Metals","q":2.0,"k":4.0,"days":58,"vb":33014,"vs":126,"tick":"coarse","ns":0.001905,"mid":{"all":0.062,"rth":0.065,"eth":0.062},"mic":{"all":0.063,"rth":0.069,"eth":0.065}},{"id":"6J-MJY","b":"6J","s":"MJY","cls":"Currency","q":10.0,"k":2.0,"days":60,"vb":174575,"vs":509,"tick":"coarse","ns":0.000291,"mid":{"all":0.071,"rth":0.074,"eth":0.077},"mic":{"all":0.047,"rth":0.06,"eth":0.048}},{"id":"GC-1OZ","b":"GC","s":"1OZ","cls":"Metals","q":100.0,"k":2.5,"days":60,"vb":178762,"vs":4622,"tick":"coarse","ns":0.000258,"mid":{"all":0.059,"rth":0.064,"eth":0.062},"mic":{"all":0.047,"rth":0.063,"eth":0.05}}],"pairs":[{"price":"mid","und":"CL","pair":"MCL \u2212 QM","mean":0.162,"lo":0.152,"hi":0.172,"days":60},{"price":"mid","und":"GC","pair":"MGC \u2212 1OZ","mean":0.327,"lo":0.307,"hi":0.35,"days":60},{"price":"mid","und":"GC","pair":"MGC \u2212 QO","mean":0.267,"lo":0.257,"hi":0.28,"days":60},{"price":"mid","und":"HG","pair":"MHG \u2212 QC","mean":0.242,"lo":0.224,"hi":0.268,"days":52},{"price":"mid","und":"NG","pair":"MNG \u2212 QG","mean":0.083,"lo":0.065,"hi":0.09,"days":60},{"price":"mid","und":"SI","pair":"SIL \u2212 QI","mean":0.317,"lo":0.306,"hi":0.325,"days":58},{"price":"mic","und":"CL","pair":"MCL \u2212 QM","mean":0.066,"lo":0.052,"hi":0.077,"days":60},{"price":"mic","und":"GC","pair":"MGC \u2212 1OZ","mean":0.452,"lo":0.43,"hi":0.476,"days":60},{"price":"mic","und":"GC","pair":"MGC \u2212 QO","mean":0.365,"lo":0.355,"hi":0.378,"days":60},{"price":"mic","und":"HG","pair":"MHG \u2212 QC","mean":0.287,"lo":0.242,"hi":0.326,"days":53},{"price":"mic","und":"NG","pair":"MNG \u2212 QG","mean":-0.044,"lo":-0.061,"hi":-0.033,"days":60},{"price":"mic","und":"SI","pair":"SIL \u2212 QI","mean":0.303,"lo":0.273,"hi":0.334,"days":58}],"series":{"BTC-MBT|mic":[["2025-02-03",0.2281],["2025-02-04",0.2936],["2025-02-05",0.2547],["2025-02-06",0.2493],["2025-02-07",0.2797],["2025-02-10",0.3395],["2025-02-11",0.4284],["2025-02-12",0.2274],["2025-02-13",0.5646],["2025-02-14",0.4424],["2025-02-17",0.4578],["2025-02-18",0.4992],["2025-02-19",0.4613],["2025-02-20",0.3168],["2025-02-21",0.3276],["2025-02-24",0.4805],["2025-02-25",0.1926],["2025-02-26",0.1638],["2025-02-27",0.231],["2025-02-28",0.7852],["2025-03-03",0.7438],["2025-03-04",0.8082],["2025-03-05",0.8206],["2025-03-06",0.8265],["2025-03-07",0.7998],["2025-03-10",0.8591],["2025-03-11",0.8561],["2025-03-12",0.7411],["2025-03-13",0.8214],["2025-03-14",0.7619],["2025-03-17",0.7903],["2025-03-18",0.7736],["2025-03-19",0.696],["2025-03-20",0.8279],["2025-03-21",0.746],["2025-03-24",0.6704],["2025-03-25",0.8087],["2025-03-26",0.7747],["2025-03-27",0.7322],["2025-03-28",0.6335],["2025-03-31",0.7328],["2025-04-01",0.5766],["2025-04-02",0.5726],["2025-04-03",0.6222],["2025-04-04",0.6979],["2025-04-07",0.6333],["2025-04-10",0.7432],["2025-04-11",0.7189],["2025-04-14",0.7778],["2025-04-15",0.6549],["2025-04-16",0.6709],["2025-04-17",0.69],["2025-04-21",0.5994],["2025-04-22",0.7598],["2025-04-23",0.4062],["2025-04-24",0.6984],["2025-04-25",0.7426],["2025-04-28",0.6437],["2025-04-29",0.6719],["2025-04-30",0.6235]],"BTC-MBT|mid":[["2025-02-03",0.0905],["2025-02-04",0.2354],["2025-02-05",0.0459],["2025-02-06",0.1299],["2025-02-07",0.1641],["2025-02-10",0.1079],["2025-02-11",0.6441],["2025-02-12",0.1258],["2025-02-13",0.5452],["2025-02-14",0.5835],["2025-02-17",0.8572],["2025-02-18",0.28],["2025-02-19",0.406],["2025-02-20",0.1374],["2025-02-21",0.3251],["2025-02-24",0.5876],["2025-02-25",0.371],["2025-02-26",0.3656],["2025-02-27",0.4097],["2025-02-28",0.855],["2025-03-03",0.8236],["2025-03-04",0.9156],["2025-03-05",0.8578],["2025-03-06",0.847],["2025-03-07",0.91],["2025-03-10",0.8633],["2025-03-11",0.879],["2025-03-12",0.7748],["2025-03-13",0.7746],["2025-03-14",0.7823],["2025-03-17",0.8049],["2025-03-18",0.7762],["2025-03-19",0.7849],["2025-03-20",0.7954],["2025-03-21",0.7381],["2025-03-24",0.7334],["2025-03-25",0.8068],["2025-03-26",0.7777],["2025-03-27",0.785],["2025-03-28",0.6923],["2025-03-31",0.775],["2025-04-01",0.7346],["2025-04-02",0.722],["2025-04-03",0.7521],["2025-04-04",0.791],["2025-04-07",0.8454],["2025-04-10",0.7851],["2025-04-11",0.7831],["2025-04-14",0.8218],["2025-04-15",0.7457],["2025-04-16",0.7837],["2025-04-17",0.7127],["2025-04-21",0.7523],["2025-04-22",0.7334],["2025-04-23",0.5546],["2025-04-24",0.7861],["2025-04-25",0.7463],["2025-04-28",0.6951],["2025-04-29",0.7324],["2025-04-30",0.7203]],"NQ-MNQ|mic":[["2025-02-03",0.5381],["2025-02-04",0.6532],["2025-02-05",0.5736],["2025-02-06",0.4483],["2025-02-07",0.5185],["2025-02-10",0.5857],["2025-02-11",0.6108],["2025-02-12",0.5366],["2025-02-13",0.5665],["2025-02-14",0.5962],["2025-02-17",0.5432],["2025-02-18",0.6082],["2025-02-19",0.6073],["2025-02-20",0.6205],["2025-02-21",0.6083],["2025-02-24",0.6188],["2025-02-25",0.6098],["2025-02-26",0.5012],["2025-02-27",0.6136],["2025-02-28",0.6021],["2025-03-03",0.5612],["2025-03-04",0.6003],["2025-03-05",0.5937],["2025-03-06",0.6241],["2025-03-07",0.6332],["2025-03-10",0.6752],["2025-03-11",0.7107],["2025-03-12",0.6352],["2025-03-13",0.6675],["2025-03-14",0.6134],["2025-03-17",0.5308],["2025-03-18",0.6378],["2025-03-19",0.6351],["2025-03-20",0.642],["2025-03-21",0.6585],["2025-03-24",0.5959],["2025-03-25",0.6162],["2025-03-26",0.6136],["2025-03-27",0.5939],["2025-03-28",0.6038],["2025-03-31",0.6117],["2025-04-01",0.6254],["2025-04-02",0.5034],["2025-04-03",0.6619],["2025-04-04",0.6348],["2025-04-07",0.6641],["2025-04-10",0.6146],["2025-04-11",0.6688],["2025-04-14",0.6246],["2025-04-15",0.6122],["2025-04-16",0.6095],["2025-04-17",0.6203],["2025-04-21",0.6143],["2025-04-22",0.6305],["2025-04-23",0.5789],["2025-04-24",0.5952],["2025-04-25",0.6193],["2025-04-28",0.6773],["2025-04-29",0.631],["2025-04-30",0.6186]],"NQ-MNQ|mid":[["2025-02-03",0.4521],["2025-02-04",0.5798],["2025-02-05",0.4897],["2025-02-06",0.4118],["2025-02-07",0.4483],["2025-02-10",0.497],["2025-02-11",0.4958],["2025-02-12",0.4426],["2025-02-13",0.4705],["2025-02-14",0.4977],["2025-02-17",0.4365],["2025-02-18",0.4914],["2025-02-19",0.4986],["2025-02-20",0.5018],["2025-02-21",0.4854],["2025-02-24",0.4823],["2025-02-25",0.4827],["2025-02-26",0.4153],["2025-02-27",0.4983],["2025-02-28",0.5088],["2025-03-03",0.4812],["2025-03-04",0.5201],["2025-03-05",0.4993],["2025-03-06",0.5047],["2025-03-07",0.5078],["2025-03-10",0.5539],["2025-03-11",0.5992],["2025-03-12",0.5143],["2025-03-13",0.5248],["2025-03-14",0.5315],["2025-03-17",0.5342],["2025-03-18",0.5394],["2025-03-19",0.5301],["2025-03-20",0.5174],["2025-03-21",0.5196],["2025-03-24",0.4901],["2025-03-25",0.5002],["2025-03-26",0.4981],["2025-03-27",0.4925],["2025-03-28",0.4945],["2025-03-31",0.5075],["2025-04-01",0.5153],["2025-04-02",0.4583],["2025-04-03",0.6024],["2025-04-04",0.6005],["2025-04-07",0.6458],["2025-04-10",0.539],["2025-04-11",0.6031],["2025-04-14",0.5115],["2025-04-15",0.5226],["2025-04-16",0.5095],["2025-04-17",0.5214],["2025-04-21",0.5148],["2025-04-22",0.5415],["2025-04-23",0.5218],["2025-04-24",0.5203],["2025-04-25",0.5159],["2025-04-28",0.5608],["2025-04-29",0.5235],["2025-04-30",0.5381]]}};
+  const SIM = [[1, 0.49], [2, 0.20], [2.5, 0.19], [4, 0.09], [5, 0.07]];
+  const NAMES = {"NQ-MNQ":"Nasdaq-100: E-mini vs Micro","BTC-MBT":"Bitcoin: standard vs Micro","YM-MYM":"Dow: E-mini vs Micro","GC-MGC":"Gold: 100 oz vs 10 oz","ES-MES":"S&P 500: E-mini vs Micro","SI-SIL":"Silver: 5,000 oz vs 1,000 oz","RTY-M2K":"Russell 2000: E-mini vs Micro","HG-MHG":"Copper: standard vs Micro","CL-MCL":"Crude oil: standard vs Micro","6E-M6E":"Euro FX: standard vs Micro","ETH-MET":"Ether: standard vs Micro","6E-E7":"Euro FX: standard vs E-mini","CL-QM":"Crude oil: standard vs E-mini","NG-MNG":"Natural gas: standard vs Micro","GC-QO":"Gold: 100 oz vs E-mini 50 oz","NG-QG":"Natural gas: standard vs E-mini","SI-QI":"Silver: standard vs E-mini","6J-J7":"Japanese yen: standard vs E-mini","HG-QC":"Copper: standard vs E-mini","6J-MJY":"Japanese yen: standard vs Micro","GC-1OZ":"Gold: 100 oz vs 1 oz"};
+  const UND = {CL:"Crude oil",GC:"Gold",HG:"Copper",NG:"Natural gas",SI:"Silver"};
+  const st = {m: "mid", h: "all", p: "mic", s: "mid"};
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+  const pct = v => v >= 0.01 ? (v * 100).toFixed(1) + "%" : (v * 100).toFixed(2) + "%";
+  const dash = s => s.replace("-", "–");
+  const hoursLabel = {all: "whole day", rth: "US cash hours", eth: "overnight"};
+
+  function showTip(tip, wrap, x, y, html) {
+    tip.innerHTML = html;
+    tip.style.opacity = "1";
+    const w = wrap.clientWidth, tw = tip.offsetWidth, th = tip.offsetHeight;
+    let left = x + 12; if (left + tw > w) left = x - tw - 12; if (left < 0) left = 0;
+    let top = y - th - 10; if (top < 0) top = y + 14;
+    tip.style.left = left + "px"; tip.style.top = top + "px";
+  }
+  const hideTip = tip => { tip.style.opacity = "0"; };
+
+  const sc = document.getElementById("sc"), scWrap = document.getElementById("sc-wrap"), scTip = document.getElementById("sc-tip");
+  function drawScatter() {
+    const W = sc.clientWidth || 600, H = Math.round(Math.min(420, Math.max(280, W * 0.66)));
+    sc.setAttribute("viewBox", `0 0 ${W} ${H}`); sc.setAttribute("height", H); sc.textContent = "";
+    const ml = 40, mr = 14, mt = 10, mb = 38, w = W - ml - mr, h = H - mt - mb;
+    const lx0 = -4, lx1 = Math.log10(0.6);
+    const X = v => ml + (Math.log10(Math.max(v, 1e-4)) - lx0) / (lx1 - lx0) * w;
+    const Y = v => mt + (1 - v / 0.75) * h;
+    for (const t of [0, 0.25, 0.5, 0.75]) {
+      el("line", {x1: ml, x2: ml + w, y1: Y(t), y2: Y(t), stroke: t === 0.5 ? "var(--red)" : "var(--grid)", "stroke-dasharray": t === 0.5 ? "5 4" : "", "stroke-width": t === 0.5 ? 1.5 : 1}, sc);
+      el("text", {x: ml - 8, y: Y(t) + 4, "text-anchor": "end"}, sc).textContent = t.toFixed(2);
+    }
+    el("text", {x: ml + 6, y: Y(0.5) - 6, "text-anchor": "start", fill: "var(--red)"}, sc).textContent = "even split";
+    for (const [t, tl] of [[1e-4, "0.01%"], [1e-3, "0.1%"], [1e-2, "1%"], [1e-1, "10%"]]) {
+      el("line", {x1: X(t), x2: X(t), y1: mt, y2: mt + h, stroke: "var(--grid)"}, sc);
+      el("text", {x: X(t), y: mt + h + 18, "text-anchor": "middle"}, sc).textContent = tl;
+    }
+    el("text", {x: ml + w / 2, y: H - 2, "text-anchor": "middle"}, sc).textContent = "Small contract's share of trading (log scale)";
+    const pts = D.ladders.map(d => ({d, x: X(d.ns), y: Y(d[st.m][st.h])}));
+    for (const {d, x, y} of pts) {
+      if (d.tick === "same") el("circle", {cx: x, cy: y, r: 6, fill: "var(--ink)", stroke: "var(--bg)", "stroke-width": 2}, sc);
+      else el("path", {d: `M${x},${y - 7} L${x + 7},${y + 5} L${x - 7},${y + 5} Z`, fill: "var(--bg)", stroke: "var(--red)", "stroke-width": 2}, sc);
+    }
+    const labels = {"NQ-MNQ": [6, -12, "end", "Micro Nasdaq"], "BTC-MBT": st.m === "mid" ? [-10, -10, "end", "Micro Bitcoin"] : [-10, 20, "end", "Micro Bitcoin"], "GC-1OZ": [0, -22, "middle", "1-oz gold"]};
+    for (const {d, x, y} of pts) if (labels[d.id]) {
+      const [dx, dy, a, t] = labels[d.id];
+      el("text", {x: x + dx, y: y + dy, "text-anchor": a, class: "lab"}, sc).textContent = t;
+    }
+    for (const {d, x, y} of pts) {
+      const c = el("circle", {cx: x, cy: y, r: 14, class: "hit", tabindex: 0, "aria-label": `${NAMES[d.id]}: information share ${d[st.m][st.h].toFixed(3)}`}, sc);
+      const html = `<b>${NAMES[d.id]}</b><br>${dash(d.id)} · ${d.cls}<br>Small contract's trading share ${pct(d.ns)}<br>Tick ${d.k === 1 ? "same as the large contract" : d.k + "× coarser"}<br>Information share ${d[st.m][st.h].toFixed(3)} (${st.m === "mid" ? "midquote" : "microprice"}, ${hoursLabel[st.h]})`;
+      const show = () => showTip(scTip, scWrap, x * scWrap.clientWidth / W, y * scWrap.clientWidth / W, html);
+      c.addEventListener("pointerenter", show); c.addEventListener("focus", show); c.addEventListener("click", show);
+      c.addEventListener("pointerleave", () => hideTip(scTip)); c.addEventListener("blur", () => hideTip(scTip));
+    }
+  }
+
+  function drawRank() {
+    const rows = [...D.ladders].sort((a, b) => b[st.m][st.h] - a[st.m][st.h]);
+    document.getElementById("rank").innerHTML = rows.map(d => {
+      const v = d[st.m][st.h];
+      return `<div class="r" title="${NAMES[d.id]}"><span>${dash(d.id)}</span><span class="bar"><i class="${d.tick === "coarse" ? "c" : ""}" style="width:${(v / 0.75 * 100).toFixed(1)}%"></i><u style="left:${(0.5 / 0.75 * 100).toFixed(1)}%"></u></span><span class="v">${v.toFixed(3)}</span></div>`;
+    }).join("");
+  }
+
+  function drawSim() {
+    const box = document.getElementById("sim");
+    box.innerHTML = SIM.map(([k, v]) => `<div><b>${v.toFixed(2)}</b><i style="height:${(v / 0.6 * 100).toFixed(1)}%"></i></div>`).join("") + `<p class="half" style="bottom:${(0.5 / 0.6 * 100).toFixed(1)}%;margin:0"><span>truth 0.50</span></p>`;
+  }
+
+  function drawPairs() {
+    const lo = -0.1, hi = 0.5, P = v => ((v - lo) / (hi - lo) * 100).toFixed(2) + "%";
+    const rows = D.pairs.filter(p => p.price === st.p).sort((a, b) => b.mean - a.mean);
+    document.getElementById("pairs").innerHTML = rows.map(p => {
+      const a = Math.min(0, p.mean), b = Math.max(0, p.mean);
+      return `<div class="r"><span class="nm">${UND[p.und]}: ${p.pair}</span><span class="tr"><i class="${p.mean < 0 ? "neg" : ""}" style="left:${P(a)};width:calc(${P(b)} - ${P(a)})"></i><em style="left:${P(p.lo)};width:calc(${P(p.hi)} - ${P(p.lo)})"></em><s style="left:${P(0)}"></s></span><span class="v">${p.mean > 0 ? "+" : ""}${p.mean.toFixed(3)}</span></div>`;
+    }).join("");
+  }
+
+  const ts = document.getElementById("ts"), tsWrap = document.getElementById("ts-wrap"), tsTip = document.getElementById("ts-tip");
+  function drawSeries() {
+    const W = ts.clientWidth || 500, H = Math.round(Math.min(320, Math.max(220, W * 0.55)));
+    ts.setAttribute("viewBox", `0 0 ${W} ${H}`); ts.setAttribute("height", H); ts.textContent = "";
+    const ml = 40, mr = 14, mt = 10, mb = 30, w = W - ml - mr, h = H - mt - mb;
+    const a = D.series["NQ-MNQ|" + st.s], b = D.series["BTC-MBT|" + st.s];
+    const n = Math.max(a.length, b.length);
+    const X = i => ml + i / (n - 1) * w, Y = v => mt + (1 - v) * h;
+    for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+      el("line", {x1: ml, x2: ml + w, y1: Y(t), y2: Y(t), stroke: t === 0.5 ? "var(--mute)" : "var(--grid)", "stroke-dasharray": t === 0.5 ? "4 4" : ""}, ts);
+      el("text", {x: ml - 8, y: Y(t) + 4, "text-anchor": "end"}, ts).textContent = t.toFixed(2);
+    }
+    const months = [];
+    a.forEach(([d], i) => { const m = d.slice(5, 7); if (!months.length || months[months.length - 1][0] !== m) months.push([m, i]); });
+    for (const [m, i] of months) el("text", {x: X(i), y: mt + h + 20, "text-anchor": "start"}, ts).textContent = {"02": "Feb", "03": "Mar", "04": "Apr"}[m] + " 2025";
+    for (const [s, col] of [[a, "var(--ink)"], [b, "var(--red)"]]) el("path", {d: s.map(([, v], i) => (i ? "L" : "M") + X(i).toFixed(1) + "," + Y(v).toFixed(1)).join(""), fill: "none", stroke: col, "stroke-width": 2, "stroke-linejoin": "round"}, ts);
+    const cross = el("line", {y1: mt, y2: mt + h, stroke: "var(--mute)", opacity: 0}, ts);
+    const ov = el("rect", {x: ml, y: mt, width: w, height: h, fill: "transparent"}, ts);
+    const move = e => {
+      const r = ts.getBoundingClientRect(), px = (e.clientX - r.left) * W / r.width;
+      const i = Math.max(0, Math.min(n - 1, Math.round((px - ml) / w * (n - 1))));
+      cross.setAttribute("x1", X(i)); cross.setAttribute("x2", X(i)); cross.setAttribute("opacity", 1);
+      const day = (a[i] || b[i])[0];
+      showTip(tsTip, tsWrap, X(i) * r.width / W, Y(Math.max(a[i] ? a[i][1] : 0, b[i] ? b[i][1] : 0)) * r.width / W, `<b>${day}</b><br>Micro Nasdaq-100 ${a[i] ? a[i][1].toFixed(3) : "–"}<br>Micro Bitcoin ${b[i] ? b[i][1].toFixed(3) : "–"}`);
+    };
+    ov.addEventListener("pointermove", move); ov.addEventListener("pointerdown", move);
+    ov.addEventListener("pointerleave", () => { cross.setAttribute("opacity", 0); hideTip(tsTip); });
+  }
+
+  const bind = (attr, key, fns) => {
+    const btns = [...document.querySelectorAll(`[data-${attr}]`)];
+    for (const btn of btns) btn.addEventListener("click", () => {
+      st[key] = btn.dataset[attr];
+      for (const o of btns) o.setAttribute("aria-pressed", String(o === btn));
+      fns.forEach(f => f());
+    });
+  };
+  bind("m", "m", [drawScatter, drawRank]);
+  bind("h", "h", [drawScatter, drawRank]);
+  bind("p", "p", [drawPairs]);
+  bind("s", "s", [drawSeries]);
+
+  drawRank(); drawSim(); drawPairs();
+  const roSc = new ResizeObserver(drawScatter); roSc.observe(sc);
+  const roTs = new ResizeObserver(drawSeries); roTs.observe(ts);
+
+}
+</script>
+</body>
+</html>
