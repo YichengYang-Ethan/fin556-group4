@@ -133,7 +133,7 @@ footer{background:var(--panel);font-size:14px;color:var(--mute)}
   <div class="wrap">
     <div>
       <h1>Small futures contracts lead price discovery when traders actually use them</h1>
-      <p class="who">Mohak Doshi · Jiafeng Li · Zi Wang · Yicheng Yang<br>Algorithmic Market Microstructure, Prof. David Lariviere</p>
+      <p class="who">Yicheng Yang · Mohak Doshi · Jiafeng Li · Zi Wang<br>Algorithmic Market Microstructure, Prof. David Lariviere</p>
       <p class="sub">We decoded three months of raw CME exchange packets, rebuilt the order books ourselves, and used them to ask two questions: how liquidity moves around the clock, and which contract size sets the price.</p>
       <p class="cta"><a href="./index.html" >Open the interactive research portal ↗</a><span>All five modules: price discovery across contract sizes, China–CME futures and options, and 24-hour liquidity clocks.</span></p>
       <div class="figs">
@@ -190,7 +190,7 @@ footer{background:var(--panel);font-size:14px;color:var(--mute)}
       <p>Results from Jeff Li's five-minute order-book buckets. In the E-mini, depth follows the New York clock: the five best bid levels hold 103 contracts on average in Asian hours, 124 in European hours and 219 in New York hours, 2.1 times the Asian level. The spread barely moves (0.54 bp in Asia, 0.48 bp in New York), while five-minute volatility rises from 4.5 bp to 16.5 bp.</p><p>Bitcoin futures show no such clock. Depth stays between 12 and 13 contracts in every session, the spread is about ten times the E-mini's (5.2–5.8 bp), and five-minute volatility is high around the clock (16–22 bp).</p>
       <p class="small">A first look from Part II: in the equity-index pairs, the micro contract's share of price discovery is higher in US cash hours than overnight (microprice: Dow 0.577 vs 0.298, Russell 0.430 vs 0.353, Nasdaq 0.636 vs 0.570). Try the hour buttons on the chart above.</p>
     </div>
-    <figure class="clockfig" style="margin:0"><h3>Depth at the five best bids, by session</h3><p class="small" style="margin:14px 0 2px"><b>E-mini S&amp;P 500, front month</b> · contracts, mean of five-minute buckets</p><div class="rank"><div class="r"><span>Asia</span><span class="bar"><i style="width:46.9%"></i></span><span class="v">103</span></div><div class="r"><span>Europe</span><span class="bar"><i style="width:56.7%"></i></span><span class="v">124</span></div><div class="r"><span>New York</span><span class="bar"><i style="width:100.0%"></i></span><span class="v">219</span></div></div><p class="small" style="margin:14px 0 2px"><b>Bitcoin futures, February 2025 contract</b> · contracts, mean of five-minute buckets</p><div class="rank"><div class="r"><span>Asia</span><span class="bar"><i style="width:100.0%"></i></span><span class="v">13</span></div><div class="r"><span>Europe</span><span class="bar"><i style="width:97.1%"></i></span><span class="v">13</span></div><div class="r"><span>New York</span><span class="bar"><i style="width:91.6%"></i></span><span class="v">12</span></div></div><figcaption class="small" style="margin-top:10px">Bars are scaled within each contract. Asia: Tokyo 09:00–15:00. Europe: London from 08:00 until New York opens. New York: 09:30–16:00 ET. Only five-minute buckets where the rebuilt book was trusted at least half the time count: E-mini 60 of 72 days (2025-02-03 to 2025-04-30), Bitcoin 20 of 23 days (2025-02-03 to 2025-02-28). The Bitcoin contract (SecurityID 42078358) was picked as the most traded Bitcoin contract of February 2025. Its volume falls from 10,099 contracts on February 26 to 1,132 on February 28, the February expiry day, but its name has not yet been checked against CME's contract list.</figcaption></figure>
+    <figure class="clockfig" style="margin:0"><h3>Depth at the five best bids, by session</h3><p class="small" style="margin:14px 0 2px"><b>E-mini S&amp;P 500, front month</b> · contracts, mean of five-minute buckets</p><div class="rank"><div class="r"><span>Asia</span><span class="bar"><i style="width:46.9%"></i></span><span class="v">103</span></div><div class="r"><span>Europe</span><span class="bar"><i style="width:56.7%"></i></span><span class="v">124</span></div><div class="r"><span>New York</span><span class="bar"><i style="width:100.0%"></i></span><span class="v">219</span></div></div><p class="small" style="margin:14px 0 2px"><b>Bitcoin futures, February 2025 contract</b> · contracts, mean of five-minute buckets</p><div class="rank"><div class="r"><span>Asia</span><span class="bar"><i style="width:100.0%"></i></span><span class="v">13</span></div><div class="r"><span>Europe</span><span class="bar"><i style="width:97.1%"></i></span><span class="v">13</span></div><div class="r"><span>New York</span><span class="bar"><i style="width:91.6%"></i></span><span class="v">12</span></div></div><figcaption class="small" style="margin-top:10px">Bars are scaled within each contract. Asia: Tokyo 09:00–15:00. Europe: London from 08:00 until New York opens. New York: 09:30–16:00 ET. Only five-minute buckets where the rebuilt book was trusted at least half the time count: E-mini 60 of 72 days (2025-02-03 to 2025-04-30), Bitcoin 20 of 23 days (2025-02-03 to 2025-02-28). The Bitcoin contract (SecurityID 42078358) was picked as the most traded Bitcoin contract of February 2025. Its volume falls from 10,099 contracts on February 26 to 1,132 on February 28, the February expiry day.</figcaption></figure>
   </div>
 </section>
 
@@ -222,7 +222,7 @@ footer{background:var(--panel);font-size:14px;color:var(--mute)}
         <div class="ctrls"><div class="seg" role="group" aria-label="Price measure for the paired chart"><button id="p-mid" type="button" data-p="mid" aria-pressed="false">Midquote</button><button id="p-mic" type="button" data-p="mic" aria-pressed="true">Microprice</button></div></div>
         <div class="hb" id="pairs"></div>
         <p class="small">Mean daily difference in information share, with 95% block-bootstrap intervals. With microprices the fine-tick micro contract still leads in gold, silver and copper, where it is also far more actively traded. The gap is small in crude oil and reverses in natural gas, the one underlying where the two small contracts are about equally active.</p>
-        <p>Pooled with a spread control, the remaining microprice tick effect is −0.011 (Driscoll–Kraay t −0.9); without natural gas it is −0.090 (t −7.3). These ladders cannot cleanly separate the tick effect from activity.</p>
+        
       </div>
       <div>
         <h3>It can depend on the contract month</h3>
@@ -262,8 +262,11 @@ footer{background:var(--panel);font-size:14px;color:var(--mute)}
         <li>Feed A only, without the B feed to fill gaps, so packet loss is possible; the pipeline reports coverage rather than hiding it.</li>
         <li>Information shares are only partly identified when both contracts update almost at once, as in the S&amp;P 500 pair (E-mini vs Micro midquote share 0.432).</li>
         <li>The microprice has its own noise, so the simulation brackets the tick bias rather than removing it.</li>
-        <li>The tick effect is identified within only five underlyings, and there are no trader identities.</li>
+        <li>The tick effect is identified within only five underlyings. Pooled with a spread control, the remaining microprice tick effect is −0.011 (Driscoll–Kraay t −0.9); without natural gas it is −0.090 (t −7.3), so these ladders cannot cleanly separate it from activity.</li>
+        <li>There are no trader identities.</li>
         <li>The liquidity clocks cover the E-mini S&amp;P 500 and one Bitcoin contract, and we have not yet tested whether the spread widens before or after volatility rises.</li>
+        <li>The Bitcoin contract is identified by its volume; its name has not yet been checked against CME's contract list.</li>
+        <li>The E-mini spreads come from the team's main pipeline. A version that samples the book only at the end of each matching event and leaves out non-trading states was written after the professor's feedback and is not yet ported.</li>
       </ul>
     </div>
     <div>
@@ -283,10 +286,10 @@ footer{background:var(--panel);font-size:14px;color:var(--mute)}
   <div class="wrap">
     <h2>The team</h2>
     <div class="team">
-      <div><h3>Mohak Tejas Doshi</h3><p class="role">Team lead</p><p>Analysis, the report and final decisions; the team's interface to the professor.</p></div>
+      <div><h3>Yicheng Yang</h3><p class="role">Price-discovery study, paper and website</p><p>The contract-size ladder study: a second decoder and book builder in C, the VECM estimator, the simulation and the paper; the independent checks; this report and the project website.</p></div>
+      <div><h3>Mohak Tejas Doshi</h3><p class="role">Report and coordination</p><p>Analysis, the report and final decisions; the team's interface to the professor.</p></div>
       <div><h3>Jiafeng (Jeff) Li</h3><p class="role">Data and pipeline</p><p>The numba MDP 3.0 decoder, order-book replay, five-minute metrics, batch extraction on the course machine, the repository and CI.</p></div>
       <div><h3>Zi (Winston) Wang</h3><p class="role">Finance review and research portal</p><p>The China–CME commodity research portal and the finance review of figures and conclusions.</p></div>
-      <div><h3>Yicheng Yang</h3><p class="role">Price-discovery study and independent checks</p><p>The contract-size ladder study: a second decoder and book builder in C, the VECM estimator, the simulation and the paper.</p></div>
     </div>
   </div>
 </section>
